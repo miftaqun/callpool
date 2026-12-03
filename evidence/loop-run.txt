@@ -1,0 +1,47 @@
+=== CallPool DEVNET loop run — 2026-12-03T19:11:13Z ===
+Program: 7goqdLXkWSCFcTYqNmiqYBQBRmsYskVJJy1Y3etoiqrs (devnet, deploy tx 4Ciu6JHXjfAaPtVrbmS7vGZ8VTC6sXEyFW6MkSnTbFnVAeVby7j6NFB8AEryzGZooiY2eM4AezEbouHbdWSL39Gh)
+Client: unmodified client/callpool.ts, run via client/run-devnet.mjs which ONLY replaces
+web3.js confirmTransaction (websocket subscription — broken by this sandbox's egress proxy)
+with equivalent HTTP getSignatureStatus polling. Instructions, amounts and flow are the client's own.
+Note: a first attempt (same client, ws confirmations) sent the bettor-funding tx
+3U4TooygyNZM5c7d2yteDNhSjTsbrrChgJmF1BQX9RhpLsQ5iznTvWNrJznV2f8xSLVnCgERrpy6mDGxNK7Dv7no (finalized, slot 529124414)
+but exited on the ws confirmation timeout; its two ephemeral bettor keypairs were lost, so this
+run generates and funds fresh bettors. All amounts below are from THIS run.
+
+=== CallPool full-loop demo (devnet) ===
+RPC: https://api.devnet.solana.com
+Program: 7goqdLXkWSCFcTYqNmiqYBQBRmsYskVJJy1Y3etoiqrs
+Creator/authority (burner): FUejDm1KHZ8pVGoZk1PR6nmyp1sriDygttptHQjw9c7R
+Creator balance: 2.840952 SOL
+Funded bettors: alice A8krGVqdpf4g3VxM5juqtR6j4sfAxuxrLZG6VbFRXdmX, bob 8nYrHeR1eXNVCtRJBy8YwoAJYqeC2Bq48FPkvckYTcSq
+  [fund] tx 3YmuaBh7xQSD2JQmdR3PuDyViQSSdLnmFC4D9XqfkpfK2kLjN3d8VeLAWkxJSGh1unYzuoQwBv9LHXu18gf7jDLL
+  [InitConfig] tx 514cUjnDdC3fvynmNxeQyM8Ydrzhb4a1RMMkPm4rk6DhBH6urS7YPoHoJCtoitdkQgCJbj1EdiWfimnDzLQ6p1bD
+      explorer: https://explorer.solana.com/tx/514cUjnDdC3fvynmNxeQyM8Ydrzhb4a1RMMkPm4rk6DhBH6urS7YPoHoJCtoitdkQgCJbj1EdiWfimnDzLQ6p1bD?cluster=devnet
+  [CreateMarket] tx CnJ1j3yM8ZtaYQUh2p8iLGDPkYkA6q9GLxMjEpcAhSaER7GR4tQpvcQGthG5SW91ErspfJWxAWCAZ1easy57Bnw
+      explorer: https://explorer.solana.com/tx/CnJ1j3yM8ZtaYQUh2p8iLGDPkYkA6q9GLxMjEpcAhSaER7GR4tQpvcQGthG5SW91ErspfJWxAWCAZ1easy57Bnw?cluster=devnet
+  Market ExJRtwbxCH4rMKAs4UkXq29sEdq6gCbzLfhjHpy1x1nG: "Will SOL be above $100 at market close today?" outcomes=Yes/No close=2026-12-03T19:12:35.000Z
+  [Bet alice 0.30 SOL -> Yes] tx 5XTrFZpgGvGRH8N4wsUbagba3TzWakvBANARJSNybjHA6LCdjaEuHc28zDR12isn6ecaCuRYuRf4c4aVsnG6ZWqj
+      explorer: https://explorer.solana.com/tx/5XTrFZpgGvGRH8N4wsUbagba3TzWakvBANARJSNybjHA6LCdjaEuHc28zDR12isn6ecaCuRYuRf4c4aVsnG6ZWqj?cluster=devnet
+  [Bet bob 0.20 SOL -> No] tx 4E7a3yK8Y5BMYo8s3TS8gac9QCMiDh13apJhPL76vUU5Dm2EpeXN1C3BtE6DTUTMjTRMdeg14B6aoEoRZ59URKY5
+      explorer: https://explorer.solana.com/tx/4E7a3yK8Y5BMYo8s3TS8gac9QCMiDh13apJhPL76vUU5Dm2EpeXN1C3BtE6DTUTMjTRMdeg14B6aoEoRZ59URKY5?cluster=devnet
+  [Bet creator 0.10 SOL -> Yes] tx 4NdsWod9wBVh2DUQXsWvZorEbgQuqzSWb8bsNDj8Ph22no58GRogJW9mNPbTyn2CoVvkjEVGwZjFcT9dAgVekDCG
+      explorer: https://explorer.solana.com/tx/4NdsWod9wBVh2DUQXsWvZorEbgQuqzSWb8bsNDj8Ph22no58GRogJW9mNPbTyn2CoVvkjEVGwZjFcT9dAgVekDCG?cluster=devnet
+  Pools after bets: Yes=0.400000 SOL No=0.200000 SOL total=0.600000 SOL; vault balance=0.600330 SOL
+  Balances before resolve/claim: alice=0.199336 SOL bob=0.299336 SOL creator=1.736153 SOL
+  Waiting 67s for betting to close...
+  [Resolve(Yes)] tx U6b2mnUXfZR3wKtJ8pksibnbeMLdmMx9u3wX1ZkYPLFwWkGM3ND35QrbQKymMCxrTbjuFkQQKjUghVBPLGtBN1p
+      explorer: https://explorer.solana.com/tx/U6b2mnUXfZR3wKtJ8pksibnbeMLdmMx9u3wX1ZkYPLFwWkGM3ND35QrbQKymMCxrTbjuFkQQKjUghVBPLGtBN1p?cluster=devnet
+  Market resolved=true winningOutcome=0
+  [Claim alice (winner)] tx pH4onvGhjjuD1G1GGuebaDwgLAPxa9Fh2k9Uyr9Ay7nU86mRq2dV99SPGb3UtcRDaP4z5M4VbbXxkVQdZJFNsQ7
+      explorer: https://explorer.solana.com/tx/pH4onvGhjjuD1G1GGuebaDwgLAPxa9Fh2k9Uyr9Ay7nU86mRq2dV99SPGb3UtcRDaP4z5M4VbbXxkVQdZJFNsQ7?cluster=devnet
+  [Claim creator (winner)] tx 5QxG7AwBFYCPnLPkBWbvzUWRm13aC4R8oaAituhaJZTf7pHupdEmH8Q1FTcvPnm3TDxie1zLrLSrDByEUzcokCrk
+      explorer: https://explorer.solana.com/tx/5QxG7AwBFYCPnLPkBWbvzUWRm13aC4R8oaAituhaJZTf7pHupdEmH8Q1FTcvPnm3TDxie1zLrLSrDByEUzcokCrk?cluster=devnet
+  [Claim bob (loser, must fail)] FAILED as expected: Simulation failed. 
+=== Final ===
+  alice:   0.199336 SOL -> 0.640331 SOL (delta 0.440995 SOL)
+  bob:     0.299336 SOL -> 0.299336 SOL (delta 0.000000 SOL)
+  creator: 1.736153 SOL -> 1.883143 SOL (delta 0.146990 SOL)
+  fee vault balance: 0.012330 SOL (2% protocol fees accumulate here)
+  market vault remaining: 0.000330 SOL (rent-exempt reserve)
+  Expected net payouts: alice 0.441 SOL, creator 0.147 SOL, fees 0.012 SOL total.
+=== Loop complete ===

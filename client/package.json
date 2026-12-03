@@ -1,0 +1,1 @@
+{"dependencies":{"@solana/web3.js":"^1.98.0","bs58":"^5.0.0"},"description":"TypeScript client + full-loop demo for the CallPool parimutuel prediction market (Solana devnet).","name":"callpool-client","private":true,"scripts":{"demo":"node callpool.ts"},"type":"module","version":"0.1.0"}

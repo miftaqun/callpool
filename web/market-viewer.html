@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CallPool — Market Viewer (devnet)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 720px; padding: 0 1rem; background:#0e0e12; color:#e8e8ee; }
+  h1 { font-size: 1.4rem; } .card { background:#17171f; border:1px solid #2a2a38; border-radius:12px; padding:1rem 1.25rem; margin:1rem 0; }
+  input { width:100%; box-sizing:border-box; padding:.5rem; border-radius:8px; border:1px solid #333; background:#0e0e12; color:#eee; }
+  button { margin-top:.5rem; padding:.5rem 1rem; border-radius:8px; border:0; background:#9945ff; color:#fff; cursor:pointer; }
+  .pool { display:flex; justify-content:space-between; padding:.35rem 0; border-bottom:1px dashed #2a2a38; }
+  .bar { height:10px; background:#23232e; border-radius:5px; overflow:hidden; margin:.25rem 0 .5rem; }
+  .fill { height:100%; background:linear-gradient(90deg,#9945ff,#14f195); }
+  .muted { color:#9a9aad; font-size:.85rem; } .win { color:#14f195; font-weight:600; }
+</style>
+</head>
+<body>
+<h1>CallPool — Market Viewer <span class="muted">(Solana devnet)</span></h1>
+<p class="muted">Paste a CallPool market account address to read its pools straight from devnet.
+Program: <code id="prog"></code></p>
+<div class="card">
+  <input id="addr" placeholder="Market account address (base58)">
+  <button onclick="load()">Load market</button>
+  <div id="out"></div>
+</div>
+<script>
+const RPC = "https://api.devnet.solana.com";
+const PROGRAM_ID = "7goqdLXkWSCFcTYqNmiqYBQBRmsYskVJJy1Y3etoiqrs";
+document.getElementById('prog').textContent = PROGRAM_ID;
+
+function b58(bytes) {
+  const ALPH = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  let zeros = 0; while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
+  const digits = [0];
+  for (let i = zeros; i < bytes.length; i++) {
+    let carry = bytes[i];
+    for (let j = 0; j < digits.length; j++) { carry += digits[j] << 8; digits[j] = carry % 58; carry = (carry / 58) | 0; }
+    while (carry) { digits.push(carry % 58); carry = (carry / 58) | 0; }
+  }
+  return "1".repeat(zeros) + digits.reverse().map(d => ALPH[d]).join("");
+}
+
+async function rpc(method, params) {
+  const r = await fetch(RPC, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message);
+  return j.result;
+}
+
+async function load() {
+  const addr = document.getElementById('addr').value.trim();
+  const out = document.getElementById('out');
+  out.innerHTML = "<p class='muted'>Loading…</p>";
+  try {
+    const res = await rpc("getAccountInfo", [addr, { encoding: "base64" }]);
+    if (!res.value) { out.innerHTML = "<p>Account not found on devnet.</p>"; return; }
+    const raw = atob(res.value.data[0]);
+    const d = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) d[i] = raw.charCodeAt(i);
+    const dv = new DataView(d.buffer);
+    const n = d[3], resolved = d[1] === 1, win = d[2], cancelled = d[4] === 1;
+    const total = dv.getBigUint64(40, true);
+    const qlen = dv.getUint16(96, true);
+    const question = new TextDecoder().decode(d.subarray(98, 98 + qlen));
+    const creator = b58(d.subarray(8, 40));
+    const close = new Date(Number(dv.getBigInt64(80, true)) * 1000);
+    let html = `<h3>${question}</h3>`;
+    html += `<p class='muted'>Creator ${creator}<br>Closes ${close.toUTCString()}<br>Status: ${
+      cancelled ? "Cancelled (refunds open)" : resolved ? `Resolved — outcome #${win} won` : "Open"}</p>`;
+    html += `<p>Total pool: <b>${(Number(total) / 1e9).toFixed(6)} SOL</b></p>`;
+    for (let i = 0; i < n; i++) {
+      const off = 298 + i * 42, llen = dv.getUint16(off, true);
+      const label = new TextDecoder().decode(d.subarray(off + 2, off + 2 + llen));
+      const pool = dv.getBigUint64(48 + i * 8, true);
+      const pct = total > 0n ? Number(pool * 10000n / total) / 100 : 0;
+      const implied = pool > 0n ? (Number(total) / Number(pool)).toFixed(2) : "—";
+      html += `<div class='pool'><span>${label} ${resolved && win === i ? "<span class='win'>★ winner</span>" : ""}</span>
+               <span>${(Number(pool) / 1e9).toFixed(6)} SOL · ${pct}% · pays ${implied}×</span></div>
+               <div class='bar'><div class='fill' style='width:${pct}%'></div></div>`;
+    }
+    out.innerHTML = html;
+  } catch (e) {
+    out.innerHTML = `<p>Error: ${e.message}</p>`;
+  }
+}
+</script>
+</body>
+</html>

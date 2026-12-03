@@ -1,0 +1,59 @@
+CallPool — local end-to-end loop evidence
+==========================================
+Run date: 2026-12-03 (WIB), VM-local, NO devnet/mainnet funds involved.
+Program: 7goqdLXkWSCFcTYqNmiqYBQBRmsYskVJJy1Y3etoiqrs (program/target/deploy/callpool.so)
+
+Environment note (important): this run executed on LiteSVM 0.8.0 (in-process SVM),
+NOT on solana-test-validator. The test validator cannot run in this VM sandbox:
+UDP bind() is blocked by the sandbox seccomp filter (python3: socket.bind on
+127.0.0.1 -> EPERM), so the validator cannot bind gossip/TPU sockets, its contact
+info advertises no TPU ports, gossip discovery fails and the test-validator
+harness terminates the validator after ~124 s; RPC-forwarded transactions are
+accepted but never execute. The harness below (local-validator/litesvm-harness/
+callpool-litesvm.mjs) runs the EXACT instruction data, PDA derivations, account
+layouts and bet amounts of client/callpool.ts against the real compiled program,
+changing only the transport (RPC -> in-process SVM) and replacing the client's
+75 s wall-clock wait with an equivalent Clock sysvar advance (close offset +75 s
+unchanged). Program logic, amounts and verification math are unmodified.
+
+Reproduce: cd local-validator/litesvm-harness && node callpool-litesvm.mjs
+(Burner keypair: keys/burner-keypair.json, funded with 100 SOL of local SVM funds.)
+
+=== CallPool full-loop proof (LiteSVM in-process SVM, local only) ===
+Program: 7goqdLXkWSCFcTYqNmiqYBQBRmsYskVJJy1Y3etoiqrs (loaded from /home/hatch/workspace/solana-hackathon/program/target/deploy/callpool.so)
+Creator/authority (burner): FUejDm1KHZ8pVGoZk1PR6nmyp1sriDygttptHQjw9c7R
+Airdrop (local SVM faucet): 100 SOL, sig ZpS8ahJ1a4YzXofGsKNJ8nHjgsKzwB63CfxfBXfLqAb6vtyFeXochjcip23yDZdyNBSY3TzzoPGYGp3b6inCfi4
+Creator balance: 100.000000 SOL
+Funded bettors: alice 3E6ZoBkGg1XzHAa3QXoQgdDKZwGBSrxcqYJb3RLkjHFv, bob 22MzhLpQaxH8mPWsn6QZWBn3qZUNV99JiypcPMCSaQqf
+  [fund] tx 2D1Ni4rAKL5pwvtz7wYDFp96wr5mHNcUjWbaaVVXXcGtc571CdRPqHQKwm7z1v7AzfAx2cwqos77bSFUngpWnUMu
+  [InitConfig] tx 4sYVG2FWYKb4q1gWjvnCSRVnji2HbhMBd1YKFAA5FuzSSK3JcMi5KLiNDg6rsvEkqmmVYyHZ6fFXnXhikYS4ipgW
+  Fee vault initial balance: 0.000891 SOL (rent-exempt min for 0-byte account)
+  [CreateMarket] tx 5yf2xCQ3T21Z6m5xGfyyZ2h6gmLqfJNQUd7uQPPNnRjeC6atP9wyRvo8Ruuv5McsxbTQaypirXdsDjKMnGEfZhS5
+  Market C81N66Ss8rnbs9o5HzMb3HaZtwgbp9B9ADDqeHP8chbB: "Will SOL be above $100 at market close today?" outcomes=Yes/No close=2026-12-03T15:21:22.000Z
+  [Bet alice 0.30 SOL -> Yes] tx 5P3zwMYnUNJ3NtG94diVNaFJTRmPq4JTkiJd3SzRdCKcPHnwExESUintZivdUuJa1VmxWKDPPtrnwUyFzBXzjPcf
+  [Bet bob 0.20 SOL -> No] tx 5smsHJUwtRWEt14oEHiQp4zYu1DUZbp9Lz5VAeRqDmaVLx6dp8TZYuQfnGdgcRSVMQSNpPUbdjtLekHBhxbUh5GT
+  [Bet creator 0.10 SOL -> Yes] tx prewF1kuVqqmYXjMhLfDd3m3Tf4gqL5JEL686T8hzfrRkmaaZvrWduo7pppReDiD12xXsd6FqrNVA2TKppepkvs
+  Pools after bets: Yes=0.400000 SOL No=0.200000 SOL total=0.600000 SOL; vault balance=0.600891 SOL
+  Balances before resolve/claim: alice=0.198213 SOL bob=0.298213 SOL creator=98.887062 SOL
+  Clock advanced to 2026-12-03T15:21:27.000Z (past close)
+  [Resolve(Yes)] tx 3RBcNJkZQkzozCFntN9x4oqKdgDW2LK3wNg9Ue7EC5QHhZD9z65pskb9QugqFzzT9VDR8vXPThrBmgwhccbZw2Xn
+  Market resolved=true winningOutcome=0
+  [Claim alice (winner)] tx 4F5zLz3UkyP7zsvjcphURw7tfdLKYqMExw3QUoJckenQ2mfGDKx74BPnV6f9eXNkDURwwLY1zUoQEY2SuvS5fkkf
+  [Claim creator (winner)] tx 4EHfFnVgNf2ESdGCCMpEBswkuGoah5tcYobojraDPWxxGuq25SAyFVZpy9jwS2ZJmJwhmuT8h52zEmEZ8pwe6Pg7
+  [Claim bob (loser, must fail)] FAILED as expected: Claim bob (loser, must fail) failed: {}
+=== Final ===
+  alice:   0.198213 SOL -> 0.639208 SOL (delta 440995000 lamports = 0.440995 SOL)
+  bob:     0.298213 SOL -> 0.298208 SOL (delta -5000 lamports = -0.000005 SOL)
+  creator: 98.887062 SOL -> 99.034052 SOL (delta 146990000 lamports = 0.146990 SOL)
+  fee vault: 0.000891 SOL -> 0.012891 SOL (fees collected 12000000 lamports = 0.012000 SOL)
+  market vault remaining: 0.000891 SOL (rent-exempt reserve)
+  Expected net payouts: alice 441000000 lamports (0.441 SOL), creator 147000000 (0.147 SOL), fees 12000000 (0.012 SOL).
+  Note: winner deltas are net of the claim transaction fee (5000 lamports/signature)
+        and, for the creator, the resolve transaction fee (5000 lamports).
+  VERIFY alice:   delta + claim fee = 441000000 lamports (expect 441000000)
+  VERIFY creator: delta + resolve fee + claim fee = 147000000 lamports (expect 147000000)
+  VERIFY bob:     delta = -5000 lamports (expect -5000: loser claim rejected, 0 payout;
+        the 5000-lamport tx fee is still charged, exactly as on a real cluster)
+  VERIFY fees:    fee vault increase = 12000000 lamports (expect 12000000)
+=== Loop complete ===
+TXS {"airdrop":"ZpS8ahJ1a4YzXofGsKNJ8nHjgsKzwB63CfxfBXfLqAb6vtyFeXochjcip23yDZdyNBSY3TzzoPGYGp3b6inCfi4","fund":"2D1Ni4rAKL5pwvtz7wYDFp96wr5mHNcUjWbaaVVXXcGtc571CdRPqHQKwm7z1v7AzfAx2cwqos77bSFUngpWnUMu","init":"4sYVG2FWYKb4q1gWjvnCSRVnji2HbhMBd1YKFAA5FuzSSK3JcMi5KLiNDg6rsvEkqmmVYyHZ6fFXnXhikYS4ipgW","create":"5yf2xCQ3T21Z6m5xGfyyZ2h6gmLqfJNQUd7uQPPNnRjeC6atP9wyRvo8Ruuv5McsxbTQaypirXdsDjKMnGEfZhS5","betAlice":"5P3zwMYnUNJ3NtG94diVNaFJTRmPq4JTkiJd3SzRdCKcPHnwExESUintZivdUuJa1VmxWKDPPtrnwUyFzBXzjPcf","betBob":"5smsHJUwtRWEt14oEHiQp4zYu1DUZbp9Lz5VAeRqDmaVLx6dp8TZYuQfnGdgcRSVMQSNpPUbdjtLekHBhxbUh5GT","betCreator":"prewF1kuVqqmYXjMhLfDd3m3Tf4gqL5JEL686T8hzfrRkmaaZvrWduo7pppReDiD12xXsd6FqrNVA2TKppepkvs","resolve":"3RBcNJkZQkzozCFntN9x4oqKdgDW2LK3wNg9Ue7EC5QHhZD9z65pskb9QugqFzzT9VDR8vXPThrBmgwhccbZw2Xn","claimAlice":"4F5zLz3UkyP7zsvjcphURw7tfdLKYqMExw3QUoJckenQ2mfGDKx74BPnV6f9eXNkDURwwLY1zUoQEY2SuvS5fkkf","claimCreator":"4EHfFnVgNf2ESdGCCMpEBswkuGoah5tcYobojraDPWxxGuq25SAyFVZpy9jwS2ZJmJwhmuT8h52zEmEZ8pwe6Pg7","claimBob":null}
